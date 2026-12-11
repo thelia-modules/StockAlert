@@ -39,4 +39,5 @@ return [
     'Shows a checkbox on the alert form: a visitor who ticks it is subscribed to the newsletter, in the language of the storefront.' => 'Shows a checkbox on the alert form: a visitor who ticks it is subscribed to the newsletter, in the language of the storefront.',
     'Send an acknowledgement' => 'Send an acknowledgement',
     'Sends an email to the visitor who subscribes, in the language of the storefront.' => 'Sends an email to the visitor who subscribes, in the language of the storefront.',
+    'Stock and price alerts' => 'Stock and price alerts',
 ];

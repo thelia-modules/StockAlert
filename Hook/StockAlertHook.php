@@ -25,10 +25,15 @@ use StockAlert\Form\PriceDropAlertConfig;
 use StockAlert\Form\StockAlertConfig;
 use StockAlert\Model\PriceDropAlertQuery;
 use StockAlert\Model\RestockingAlertQuery;
+use StockAlert\StockAlert;
 use Symfony\Contracts\EventDispatcher\EventDispatcherInterface;
+use Thelia\Core\Event\Hook\HookRenderBlockEvent;
 use Thelia\Core\Event\Hook\HookRenderEvent;
 use Thelia\Core\Form\TheliaFormFactory;
 use Thelia\Core\Hook\BaseHook;
+use Thelia\Core\Security\AccessManager;
+use Thelia\Core\Security\Resource\AdminResources;
+use Thelia\Core\Security\SecurityContext;
 use Thelia\Core\Template\Parser\ParserResolver;
 use Thelia\Model\ConfigQuery;
 use Thelia\Model\ProductQuery;
@@ -44,6 +49,7 @@ class StockAlertHook extends BaseHook
 {
     public function __construct(
         private readonly TheliaFormFactory $formFactory,
+        private readonly SecurityContext $securityContext,
         ?EventDispatcherInterface $dispatcher = null,
         ?ParserResolver $parserResolver = null,
     ) {
@@ -61,6 +67,9 @@ class StockAlertHook extends BaseHook
             ],
             'product.javascript-initialization' => [
                 ['type' => 'front', 'method' => 'onProductJavascriptInitialization'],
+            ],
+            'main.top-menu-customer' => [
+                ['type' => 'back', 'method' => 'onMainTopMenuCustomer'],
             ],
             'module.configuration' => [
                 ['type' => 'back', 'method' => 'onModuleConfiguration'],
@@ -84,6 +93,24 @@ class StockAlertHook extends BaseHook
                 'product.javascript-initialization.html'
             )
         );
+    }
+
+    /**
+     * Menu entry of the Customers section: the module page lists the restocking
+     * subscriptions and links to the price drop follow-up. Same right as that page.
+     */
+    public function onMainTopMenuCustomer(HookRenderBlockEvent $event): void
+    {
+        if (!$this->securityContext->isGranted(['ADMIN'], [AdminResources::MODULE], [StockAlert::getModuleCode()], [AccessManager::VIEW])) {
+            return;
+        }
+
+        $event->add([
+            'id' => 'customers_menu_stock_alert',
+            'class' => '',
+            'url' => URL::getInstance()?->absoluteUrl('/admin/module/'.StockAlert::getModuleCode()),
+            'title' => $this->trans('Stock and price alerts', [], StockAlert::MESSAGE_DOMAIN),
+        ]);
     }
 
     public function onModuleConfiguration(HookRenderEvent $event): void
