@@ -138,6 +138,10 @@ final class RestockingSubscriptionTest extends RestockingTestCase
 
     public function testAStockRaisedAnywhereElseThanTheProductSheetTellsTheSubscribers(): void
     {
+        if (!class_exists(StockLevelChangedEvent::class)) {
+            self::markTestSkipped('The core announces its changes of stock since Thelia 3.4.');
+        }
+
         $productSaleElements = $this->productOutOfStock('Casque jet')->getDefaultSaleElements();
         $email = $this->uniqueEmail();
         $this->manager->subscribe(new StockAlertEvent($productSaleElements->getId(), $email, false, 'fr_FR'));
@@ -154,6 +158,10 @@ final class RestockingSubscriptionTest extends RestockingTestCase
 
     public function testASaleOrAStockLeftAtZeroTellsNobody(): void
     {
+        if (!class_exists(StockLevelChangedEvent::class)) {
+            self::markTestSkipped('The core announces its changes of stock since Thelia 3.4.');
+        }
+
         $productSaleElements = $this->productOutOfStock()->getDefaultSaleElements();
         $this->manager->subscribe(new StockAlertEvent($productSaleElements->getId(), $this->uniqueEmail(), false, 'fr_FR'));
 
