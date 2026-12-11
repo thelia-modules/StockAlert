@@ -39,4 +39,5 @@ return [
     'Send an acknowledgement' => 'Envoyer un accusé de réception',
     'Sends an email to the visitor who subscribes, in the language of the storefront.' => 'Envoie un e-mail au visiteur qui s\'inscrit, dans la langue de la vitrine.',
     'Got it! You’ll receive an email as soon as the product is back in stock.' => 'C’est noté ! Vous recevrez un e-mail dès que le produit sera de nouveau en stock.',
+    'Stock and price alerts' => 'Alertes stock et prix',
 ];

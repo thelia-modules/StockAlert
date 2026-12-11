@@ -39,4 +39,5 @@ return [
     'Shows a checkbox on the alert form: a visitor who ticks it is subscribed to the newsletter, in the language of the storefront.' => 'Zeigt ein Kontrollkästchen im Benachrichtigungsformular: Wer es ankreuzt, wird für den Newsletter angemeldet, in der Sprache des Shops.',
     'Send an acknowledgement' => 'Eine Bestätigung senden',
     'Sends an email to the visitor who subscribes, in the language of the storefront.' => 'Sendet eine E-Mail an den Besucher, der sich anmeldet, in der Sprache des Shops.',
+    'Stock and price alerts' => 'Bestands- und Preisalarme',
 ];
