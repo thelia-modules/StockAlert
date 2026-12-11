@@ -27,6 +27,8 @@ use Symfony\Component\EventDispatcher\EventDispatcher;
 use Symfony\Contracts\EventDispatcher\EventDispatcherInterface;
 use Thelia\Core\Event\Newsletter\NewsletterEvent;
 use Thelia\Core\Event\ProductSaleElement\ProductSaleElementUpdateEvent;
+use Thelia\Core\Event\ProductSaleElement\StockLevelChange;
+use Thelia\Core\Event\ProductSaleElement\StockLevelChangedEvent;
 use Thelia\Core\Event\TheliaEvents;
 use Thelia\Core\Form\FormServiceInterface;
 use Thelia\Model\NewsletterQuery;
@@ -132,6 +134,44 @@ final class RestockingSubscriptionTest extends RestockingTestCase
         self::assertSame($german, array_key_first($this->mailer->sent[0]['to']));
         self::assertSame('Casque jet', $this->mailer->sent[0]['parameters']['product_title']);
         self::assertSame(0, $this->subscriptionsOf($productSaleElements->getId()));
+    }
+
+    public function testAStockRaisedAnywhereElseThanTheProductSheetTellsTheSubscribers(): void
+    {
+        if (!class_exists(StockLevelChangedEvent::class)) {
+            self::markTestSkipped('The core announces its changes of stock since Thelia 3.4.');
+        }
+
+        $productSaleElements = $this->productOutOfStock('Casque jet')->getDefaultSaleElements();
+        $email = $this->uniqueEmail();
+        $this->manager->subscribe(new StockAlertEvent($productSaleElements->getId(), $email, false, 'fr_FR'));
+        // A supplier order received, an import: the core writes the stock and announces the change.
+        $productSaleElements->setQuantity(6)->save();
+
+        self::assertSame(['checkStockChanges', 0], StockAlertManager::getSubscribedEvents()[TheliaEvents::PRODUCT_SALE_ELEMENTS_STOCK_CHANGED] ?? null, 'the module hears the changes of stock of the core');
+
+        $this->manager->checkStockChanges(new StockLevelChangedEvent([new StockLevelChange($productSaleElements->getId(), 0.0, 6.0)]));
+
+        self::assertSame([$email], array_map(static fn (array $sent): ?string => array_key_first($sent['to']), $this->mailer->sent));
+        self::assertSame(0, $this->subscriptionsOf($productSaleElements->getId()));
+    }
+
+    public function testASaleOrAStockLeftAtZeroTellsNobody(): void
+    {
+        if (!class_exists(StockLevelChangedEvent::class)) {
+            self::markTestSkipped('The core announces its changes of stock since Thelia 3.4.');
+        }
+
+        $productSaleElements = $this->productOutOfStock()->getDefaultSaleElements();
+        $this->manager->subscribe(new StockAlertEvent($productSaleElements->getId(), $this->uniqueEmail(), false, 'fr_FR'));
+
+        $this->manager->checkStockChanges(new StockLevelChangedEvent([
+            new StockLevelChange($productSaleElements->getId(), 3.0, 0.0),
+            new StockLevelChange($productSaleElements->getId(), -2.0, 0.0),
+        ]));
+
+        self::assertSame([], $this->mailer->sent);
+        self::assertSame(1, $this->subscriptionsOf($productSaleElements->getId()));
     }
 
     public function testASubscriberWhoseMessageDidNotLeaveIsKeptForTheNextTime(): void

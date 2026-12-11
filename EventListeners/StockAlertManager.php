@@ -69,11 +69,19 @@ class StockAlertManager implements EventSubscriberInterface
      */
     public static function getSubscribedEvents(): array
     {
-        return [
+        $events = [
             StockAlertEvents::STOCK_ALERT_SUBSCRIBE => ['subscribe', 128],
             TheliaEvents::PRODUCT_UPDATE_PRODUCT_SALE_ELEMENT => ['checkStock', 120],
             TheliaEvents::ORDER_UPDATE_STATUS => ['checkStockForAdmin', 128],
         ];
+
+        // Every change of stock the core announces (a supplier order received, an import, the API, a return),
+        // once it is written. The announcement came with Thelia 3.4: an older core sends none.
+        if (\defined(TheliaEvents::class.'::PRODUCT_SALE_ELEMENTS_STOCK_CHANGED')) {
+            $events[TheliaEvents::PRODUCT_SALE_ELEMENTS_STOCK_CHANGED] = ['checkStockChanges', 0];
+        }
+
+        return $events;
     }
 
     public function subscribe(StockAlertEvent $event)
@@ -143,34 +151,66 @@ class StockAlertManager implements EventSubscriberInterface
     public function checkStock(ProductSaleElementUpdateEvent $productSaleElementUpdateEvent)
     {
         if ($productSaleElementUpdateEvent->getQuantity() > 0) {
-            // add extra checking
-            $pse = ProductSaleElementsQuery::create()->findPk(
-                $productSaleElementUpdateEvent->getProductSaleElementId()
-            );
-            $availabilityEvent = new ProductSaleElementAvailabilityEvent(
-                $pse
-            );
+            $this->notifySubscribers((int) $productSaleElementUpdateEvent->getProductSaleElementId());
+        }
+    }
 
-            $this->dispatcher->dispatch(
-                $availabilityEvent,
-                StockAlertEvents::STOCK_ALERT_CHECK_AVAILABILITY
-            );
+    /**
+     * The subscribers of a sale element whose stock rose above zero are told, whatever raised it.
+     *
+     * @param object $event a StockLevelChangedEvent of the core, not type-hinted so that the module loads on a core
+     *                      that has none
+     */
+    public function checkStockChanges(object $event): void
+    {
+        if (!method_exists($event, 'getChanges')) {
+            return;
+        }
 
-            if ($availabilityEvent->isAvailable()) {
-                $subscribers = RestockingAlertQuery::create()
-                    ->filterByProductSaleElementsId($productSaleElementUpdateEvent->getProductSaleElementId())
-                    ->find();
+        foreach ($event->getChanges() as $change) {
+            // Only a stock back above zero: a sale, or a stock that stays positive, has nobody waiting.
+            if ($change->newQuantity > 0 && $change->newQuantity > $change->previousQuantity && null === ($change->saleUnitId ?? null)) {
+                $this->notifySubscribers((int) $change->productSaleElementsId);
+            }
+        }
+    }
 
-                foreach ($subscribers as $subscriber) {
-                    try {
-                        $this->sendEmail($subscriber);
-                        $subscriber->delete();
-                    } catch (\Throwable $exception) {
-                        // The subscriber stays registered for the next time the product is back.
-                        // The text of a mailer's exception may quote the address: the class and the sale element only.
-                        Tlog::getInstance()->error(\sprintf('Stock alert: the message of a restocking alert for sale element %d was not sent (%s)', $subscriber->getProductSaleElementsId(), $exception::class));
-                    }
-                }
+    private function notifySubscribers(int $productSaleElementsId): void
+    {
+        $subscribers = RestockingAlertQuery::create()
+            ->filterByProductSaleElementsId($productSaleElementsId)
+            ->find();
+
+        // Nobody waiting: nothing to check, no query more on every change of stock.
+        if (0 === \count($subscribers)) {
+            return;
+        }
+
+        $pse = ProductSaleElementsQuery::create()->findPk($productSaleElementsId);
+
+        if (null === $pse) {
+            return;
+        }
+
+        $availabilityEvent = new ProductSaleElementAvailabilityEvent($pse);
+
+        $this->dispatcher->dispatch(
+            $availabilityEvent,
+            StockAlertEvents::STOCK_ALERT_CHECK_AVAILABILITY
+        );
+
+        if (!$availabilityEvent->isAvailable()) {
+            return;
+        }
+
+        foreach ($subscribers as $subscriber) {
+            try {
+                $this->sendEmail($subscriber);
+                $subscriber->delete();
+            } catch (\Throwable $exception) {
+                // The subscriber stays registered for the next time the product is back.
+                // The text of a mailer's exception may quote the address: the class and the sale element only.
+                Tlog::getInstance()->error(\sprintf('Stock alert: the message of a restocking alert for sale element %d was not sent (%s)', $subscriber->getProductSaleElementsId(), $exception::class));
             }
         }
     }
