@@ -36,21 +36,24 @@ class StockAlertConfig extends BaseForm
     {
         $data = $context->getRoot()->getData();
 
-        $value = trim($value);
+        $value = trim((string) $value);
 
-        if ("" === trim($value) && !empty($data["enabled"])) {
-            $context->addViolation(
-                $this->trans(
-                    "The Emails can not be empty",
-                    [
-                        "%id" => $value,
-                    ]
-                )
-            );
+        if ("" === $value) {
+            if (!empty($data["enabled"])) {
+                $context->addViolation(
+                    $this->trans(
+                        "The Emails can not be empty",
+                        [
+                            "%id" => $value,
+                        ]
+                    )
+                );
+            }
+
+            return;
         }
 
-        $emails = explode(',', $value);
-        foreach ($emails as $email) {
+        foreach (array_map('trim', explode(',', $value)) as $email) {
             if (false === filter_var($email, FILTER_VALIDATE_EMAIL)) {
                 $context->addViolation(
                     $this->trans(

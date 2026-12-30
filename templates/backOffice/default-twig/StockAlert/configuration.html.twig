@@ -8,6 +8,8 @@
 				{{ 'The stock is not not use on the site. Please set the config variable check-available-stock to 1.'|trans({}, 'stockalert.bo.default') }}
 			</p>
 		{% endif %}
+		{# getForm() gives back the refused form and its errors after the redirection of the save #}
+		{% set form = getForm('stockalert_config_form') %}
 		{% form_theme form with bo_form_themes only %}
 		{{ form_start(form, {'action': path('stockalert.config.save')}) }}
 		{{ form_errors(form) }}
@@ -76,6 +78,7 @@
 	</div>
 	<div class="card-body">
 		<p class="text-muted">{{ 'A visitor can ask to be warned when the price of a product drops. Subscriptions are listed by product, without the email addresses.'|trans({}, 'stockalert.bo.default') }}</p>
+		{% set price_drop_form = getForm('stockalert_price_drop_config_form') %}
 		{% form_theme price_drop_form with bo_form_themes only %}
 		{{ form_start(price_drop_form, {'action': path('stockalert.price_drop.save')}) }}
 		{{ form_errors(price_drop_form) }}

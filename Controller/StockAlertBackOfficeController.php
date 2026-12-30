@@ -56,7 +56,7 @@ class StockAlertBackOfficeController extends BaseAdminController
 
             ConfigQuery::write(StockAlert::CONFIG_ENABLED, $configForm['enabled']);
             ConfigQuery::write(StockAlert::CONFIG_THRESHOLD, $configForm['threshold']);
-            $emails = str_replace(' ', '', $configForm['emails']);
+            $emails = implode(',', array_map('trim', explode(',', (string) $configForm['emails'])));
             ConfigQuery::write(StockAlert::CONFIG_EMAILS, $emails);
             ConfigQuery::write(StockAlert::CONFIG_NOTIFY, $configForm['notify']);
             ConfigQuery::write(StockAlert::CONFIG_NEWSLETTER, !empty($configForm['newsletter']) ? '1' : '0');
