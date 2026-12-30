@@ -17,7 +17,7 @@ return [
     'A comma separated list of email that will recieve notifications' => 'Une liste d\'email séparés par des virgules',
     'Email Address' => 'Adresse email',
     'Enabled' => 'Activer les alertes sur le stock des produits',
-    'Notify' => 'Notifier les clients lorsque le produit est à nouveau disponible',
+    'Notify' => 'Prévenir les administrateurs par e-mail quand le stock d\'un produit atteint le seuil',
     'List of products nearly out of stock' => 'Liste des produits bentôt en rupture de stock',
     'Product' => 'Produit',
     'The Emails can not be empty' => 'Le champs Email ne peut être vide',

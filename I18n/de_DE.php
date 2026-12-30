@@ -17,7 +17,7 @@ return [
     'A comma separated list of email that will recieve notifications' => 'Eine durch Kommas getrennte Liste von E-Mail-Adressen, die Benachrichtigungen erhalten',
     'Email Address' => 'E-Mail-Adresse',
     'Enabled' => 'Lagerbenachrichtigungen für Artikel aktivieren',
-    'Notify' => 'Kunden benachrichtigen, wenn der Artikel wieder verfügbar ist',
+    'Notify' => 'Administratoren per E-Mail benachrichtigen, wenn der Bestand eines Artikels den Schwellenwert erreicht',
     'List of products nearly out of stock' => 'Artikel, die bald nicht mehr auf Lager sind',
     'Product' => 'Artikel',
     'The Emails can not be empty' => 'Das Feld E-Mail darf nicht leer sein',
